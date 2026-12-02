@@ -5,13 +5,8 @@ const compatible=()=>SPACE_CATALOG.filter(x=>/^低音研讨室C0[3-6]$/.test(x.d
 let lastParty='1';
 const storageKey='gzhu-cloud-plans-v1';
 if (new URLSearchParams(location.hash.slice(1)).has('repo')) {
-  history.replaceState(null, '', location.pathname + location.search + '#configure');
+  history.replaceState(null, '', location.pathname + '#configure');
 }
-// Old cached HTML can use the updated script while deployment rolls out.
-$('connection')?.remove();
-document.querySelectorAll('[data-repo-path]').forEach(link=>{
-  link.href=repo+link.dataset.repoPath;
-});
 let preferred=[],pending=null;
 let drafts=[];try{const x=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(x))drafts=x.filter(p=>p&&/^[a-zA-Z0-9_-]+$/.test(p.id));}catch{}
 function shanghaiDay(date=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
@@ -33,18 +28,18 @@ function renderDrafts(){$('draftList').replaceChildren();if(!drafts.length){cons
 compatible().forEach(x=>{const o=document.createElement('option');o.value=String(x.devId);o.textContent=x.devName+'（'+(x.minUser===x.maxUser?x.minUser:x.minUser+'–'+x.maxUser)+' 人）';o.disabled=!compatible().some(c=>c.devId===x.devId);$('fixed').append(o);});$('fixed').value=String(compatible()[0].devId);
 if($('date').value<=shanghaiDay())$('date').value=dayPlus(shanghaiDay(),3);$('date').min=dayPlus(shanghaiDay(),3);
 $('planForm').addEventListener('input',update);$('planForm').addEventListener('change',update);
-$('planForm').onsubmit=e=>{e.preventDefault();const error=validation();if(error){$('error').textContent=error;return;}pending=readPlan();$('reviewText').textContent='使用人数：'+pending.party_size+' 人\n区域：大学城校区 · 一楼学习共享空间\n位置：'+selectionText(pending)+'\n使用日期：'+modeText(pending)+'\n使用时段：'+pending.start+'–'+pending.end+'\n模式：'+(pending.enabled?'启用真实预约计划':'停用草稿')+'\n讨论主题：'+pending.subject+'\n计划执行：北京时间 06:30（实际启动可能延迟）';$('reviewWarning').textContent=pending.enabled?'在 GitHub 确认保存后，云端才会按计划尝试预约。':'这条计划保存后处于停用状态。';if($('cloudSave'))$('cloudSave').href=newPlanUrl(pending);$('confirmDialog').showModal();};
+$('planForm').onsubmit=e=>{e.preventDefault();const error=validation();if(error){$('error').textContent=error;return;}pending=readPlan();$('reviewText').textContent='使用人数：'+pending.party_size+' 人\n区域：大学城校区 · 一楼学习共享空间\n位置：'+selectionText(pending)+'\n使用日期：'+modeText(pending)+'\n使用时段：'+pending.start+'–'+pending.end+'\n模式：'+(pending.enabled?'启用真实预约计划':'停用草稿')+'\n讨论主题：'+pending.subject+'\n计划执行：北京时间 06:30（实际启动可能延迟）';$('reviewWarning').textContent=pending.enabled?'在 GitHub 确认保存后，云端才会按计划尝试预约。':'这条计划保存后处于停用状态。';$('cloudSave').href=newPlanUrl(pending);$('confirmDialog').showModal();};
 function rememberDraft(plan) {
   drafts=[plan,...drafts.filter(existing=>existing.id!==plan.id)];
   saveLocal();
   renderDrafts();
 }
 
-$('cloudSave')?.addEventListener('click',()=>{
+$('cloudSave').addEventListener('click',()=>{
   if (pending) rememberDraft(pending);
 });
 $('confirmDialog').addEventListener('close',()=>{
-  if (['draft','confirm'].includes($('confirmDialog').returnValue) && pending) {
+  if ($('confirmDialog').returnValue==='draft' && pending) {
     rememberDraft(pending);
     $('drafts').scrollIntoView({behavior:'smooth'});
     toast('已保存草稿。');
